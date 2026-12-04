@@ -14,22 +14,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Create default Flutter platform files if missing
-        run: flutter create . --project-name institute_webview
+      - name: Create android folder if missing
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --project-name institute_webview .
+          fi
 
-      - name: Install dependencies
+      - name: Update Gradle wrapper to 8.7
+        run: |
+          if [ -f "android/gradle/wrapper/gradle-wrapper.properties" ]; then
+            sed -i 's/gradle-[0-9.]*-all.zip/gradle-8.7-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
+          fi
+
+      - name: Get packages
         run: flutter pub get
 
-      - name: Build APK
+      - name: Build release APK
         run: flutter build apk --release
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: institute-webview-apk
